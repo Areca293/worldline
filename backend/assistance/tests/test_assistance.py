@@ -384,3 +384,29 @@ def test_timeout_is_safe():
         with pytest.raises(AssistanceError, match="timeout") as exc:
             transport.request_json("GET", "https://api.search.brave.com/", {})
         assert exc.value.status == 504 and "private" not in exc.value.message
+
+
+def test_latest_research_exposes_links_only_to_the_reader(reader, django_user_model):
+    url = "/api/ai/research/latest/"
+    client = APIClient()
+    assert client.get(url).status_code == 403
+    client.force_authenticate(reader)
+    with (
+        patch("assistance.providers.brave.search_web", side_effect=[EVIDENCE, []]) as search,
+        patch("assistance.providers.generate", return_value=(ANSWER, TOKENS)) as generate,
+    ):
+        assert client.get(url).json() == {"retrieved_at": None, "sources": []}
+        assert client.post("/api/ai/research/", {"query": "Public study"}).status_code == 200
+        initial = client.get(url)
+        assert "no-store" in initial["Cache-Control"]
+        assert initial.json()["retrieved_at"]
+        assert initial.json()["sources"] == [
+            {key: EVIDENCE[0][key] for key in ("title", "url", "publisher", "published_at")}
+        ]
+        assert client.post("/api/ai/research/", {"query": "No results"}).status_code == 200
+        assert client.get(url).json() == initial.json()
+        client.force_authenticate(django_user_model.objects.create_user(username="other-reader"))
+        assert client.get(url).json()["sources"] == []
+        assert search.call_count == 2
+        assert generate.call_count == 1
+    assert not Article.objects.exists()

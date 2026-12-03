@@ -21,6 +21,14 @@ class ResultCache(models.Model):
         constraints = [models.UniqueConstraint(fields=["user", "key"], name="ai_cache_user_key")]
 
 
+class LatestResearch(models.Model):
+    """Source links from the reader's latest research with results."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    retrieved_at = models.DateTimeField()
+    sources = models.JSONField()
+
+
 class UsageEvent(models.Model):
     """Operational metrics only. Never store submitted questions or source text here."""
 

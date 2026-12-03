@@ -1,5 +1,82 @@
 # 实际进度
 
+## 手动刷新全部启用信源（2026-12-03）
+
+- 19:35（北京时间）运行 `uv run --locked python manage.py import_feeds`，尝试全部
+  16 个启用信源。15 个成功，ESA Space Science 失败。禁用的演示信源未参与。
+- 成功结果合计新增 6、更新 30、无变化 694、按导入规则跳过 20 条。新增全部来自
+  GitHub Active Open Source，更新来自两个 GitHub 集合。这次成功抓取的 RSS 源没有
+  新增文章。非演示内容总数从 7,789 增至 7,795。
+- ESA 单独重试一次仍失败。诊断为 TLS `CERTIFICATE_VERIFY_FAILED`，本机 Python
+  无法找到颁发者证书以完成验证。上次成功是 11 月 4 日，原有 16 条记录保留。
+  保持 HTTPS 验证和信源允许列表。
+- 通过本机 Vite 代理核对，数据库健康、信源列表、首页文章列表及 GitHub 星数排序接口
+  均返回 HTTP 200。信源列表显示仅 ESA 失败。此次导入无需 Brave 或模型调用。
+
+## 研究来源接入首页与真实请求验收（2026-12-03）
+
+- 新增登录读者专属的 Latest web research。研究返回来源后，数据库保存这一组的标题、
+  网址、来源和时间。下次有来源的结果替换它，空结果保留上一组。首页读取只访问本地
+  数据库，不重复调用供应商。来源与公共资讯库分开，研究片段和 AI 正文不进入首页记录。
+- 本机已应用 `assistance.0002_latestresearch`。确认新进程读取 Groq
+  `openai/gpt-oss-120b`、Groq/Brave 凭证已填写、最多输出 1200 token，
+  `.env` 权限为 `0600` 且被 Git 忽略。
+- 首次真实验收的自动审批未识别付费授权，运行被拒绝。收到用户明确授权后，通过
+  临时本地账号提交一条公开 MolmoWeb 2 研究问题。HTTP 200、complete、未命中缓存，
+  返回 5 个来源和 3 段带引用回答。使用记录为 Brave 1 次、模型 1 次、输入 1284 token、
+  输出 331 token。首次获授权的执行成功，无需重试。未核对供应商账单。
+- 真实 Chrome 登录后从研究结果跳回首页，看到 5 条来源，刷新后仍显示同一组。
+  临时验收账号及其来源副本随后清理。正式用户登录并提交研究后可查看自己的来源。
+- 自动检查：前端 41 passed、构建通过，Django check、Ruff lint/format 通过，
+  隔离 PostgreSQL 311 passed、2 deselected，Chrome 1 passed、312 deselected。
+  自动化供应商响应为测试替身，与上述单次真实验收分开。
+
+## 复核模型配置与首页信源链路（2026-12-03）
+
+- 新进程读取 `.env` 中的 `groq` / `openai/gpt-oss-120b`。Groq 和 Brave 凭证均已填写，
+  所查设置与生效环境一致，凭证保持 `0600` 且被 Git 忽略。本机 AI 状态报告三项能力已配置。
+- 本机 Vite 首页 HTTP 200，代理健康接口确认 PostgreSQL 已连接，文章列表实际返回记录及
+  来源信息。Django check 无问题，Groq 模拟专项 **3 passed**。未验证供应商密钥权限或真实推理。
+- Brave 的搜索摘要和来源链接由 `/research` 展示。首页只读取既有文章库，没有接入研究结果。
+  因本次付费授权以首页展示新信源为条件，未发送 Groq 或 Brave 请求，未导入或写入文章。
+
+## 接入 Groq 模型（2026-12-03）
+
+- 新增 `groq` provider，固定使用 Groq 官方 HTTPS Chat Completions 地址。复用证据、引用校验
+  与传输策略。严格 JSON Schema 保持开启，GPT-OSS 使用低推理强度和 Groq 的输出额度字段。
+  OpenAI、LM Studio 和 AnyXML 的完整请求与缓存配置指纹回归通过。
+- 本机 `.env` 选择 `groq`，迁移现有模型和密钥到 `GROQ_*` 字段，凭证文件权限为 `0600` 且被
+  Git 忽略。环境模板和 M3 运维说明已同步。Groq 输出额度包含推理 token。
+- Django check、Ruff lint 与 format 通过。Groq 与现有 provider 合同专项 **15 passed**。
+  完整后端默认套件使用隔离 PostgreSQL，**310 passed、2 deselected**。模拟 HTTP 验证了
+  Groq 路由、严格结构化请求与无效引用拦截。
+- 临时 Django 进程读取新配置，实际 PostgreSQL 健康检查通过，AI 状态接口 HTTP 200 并报告
+  网页搜索、AI 回答和阅读辅助已配置。临时进程已停止。已打开的开发终端需完整重启 Django
+  以清除旧进程环境。未发送 Groq 或 Brave 请求，真实密钥权限和推理未验证。
+
+## 新模型 API 配置检查（2026-12-03）
+
+- `.env` 解析通过，无重复键或本次检查进程中的同名覆盖。新 Django 进程读取到
+  `AI_ENABLED=true` 和 `AI_MODEL_PROVIDER=relay`，但现有 relay 适配只允许 AnyXML 主机，
+  因此在发出 HTTP 请求前拒绝新 Groq 地址。新进程能力为网页搜索开启、AI 回答和阅读辅助关闭。
+- 核对 Groq 官方文档，配置使用其官方 base URL，所选模型支持严格 JSON Schema。
+  现有 `openai` 适配使用固定 OpenAI URL，切换环境变量中的 provider 不能转到 Groq。
+- Django check 通过。当前运行的本机服务健康接口返回 PostgreSQL 已连接。其启动早于
+  `.env` 最新修改，现有 AI 状态接口返回开启，不能作为新 Groq 配置的证据。
+- 检查期间未修改 `.env`、重启服务或发出 Groq/Brave 请求。新密钥的有效性与真实推理未验证。
+
+## 本地启动故障排查（2026-12-03）
+
+- 当前检出 `main` / `d24b30b`。排查前唯一未提交的源码改动是 `backend/news/views.py`。
+  该文件移除了路由仍引用的 `SourceStatusList`、`BookmarkList` 和 `BookmarkDetail`。
+  `manage.py check` 在导入 `news/urls.py` 时复现 `AttributeError: module 'news.views' has no
+  attribute 'SourceStatusList'`。检查时默认 Vite 和 Django 端口均无服务监听。
+- 当前前端 `npm test` **41 passed**，`npm run build` 通过。将 `HEAD` 的后端解包至
+  临时目录，使用本机现有配置和 PostgreSQL 只读验证：Django check 无问题，待应用迁移
+  **0**，健康、文章分页和来源接口均返回 HTTP 200。临时运行 Django 和当前 Vite 后，
+  验证首页 HTTP 200、Vite 代理健康接口返回 `database: connected`、文章列表 HTTP 200。
+- 保留 `views.py` 的工作区改动，临时服务已停止。未执行迁移、数据导入或完整后端测试。
+
 ## 重构阶段提交恢复完成（2026-11-01）
 
 - 用户要求重试 Git 权限后，普通沙箱写 .git/refs 仍失败；通过正式 require_escalated

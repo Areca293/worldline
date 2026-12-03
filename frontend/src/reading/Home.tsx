@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { get } from '../lib/http'
 import type { Topic, ArticlePage } from './types'
 import { useSession } from '../account/session'
+import { LatestResearch } from '../assistance/LatestResearch'
 import { ArticleCard } from './ArticleCard'
 import { Notice } from '../ui/ContentNotice'
 import { DiscoveryOrder } from './repositories'
@@ -62,6 +63,7 @@ export function Home() {
         query={query}
         onSearch={(q) => update({ q, page: '' })}
       />
+      <LatestResearch />
       <div className="reading-desk">
         <aside className="reading-tools">
           <nav className="topics" aria-label="Filter by topic">

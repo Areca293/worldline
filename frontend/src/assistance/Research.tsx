@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useSession } from '../account/session'
 import { write } from '../lib/http'
@@ -32,12 +33,23 @@ export function Research() {
 
 function ResearchForm() {
   const session = useSession()
+  const cache = useQueryClient()
   const status = useCapabilities()
   const [query, setQuery] = useState('')
   const [window, setWindow] = useState('week')
   const research = useAssistanceRequest(
-    (input: { query: string; window: string }) =>
-      write<AssistanceResult>('ai/research/', 'POST', input),
+    async (input: { query: string; window: string }) => {
+      const result = await write<AssistanceResult>(
+        'ai/research/',
+        'POST',
+        input,
+      )
+      if (result.sources.length)
+        await cache.invalidateQueries({
+          queryKey: ['latest-research', session.data?.user?.id],
+        })
+      return result
+    },
   )
   const result = research.data
   return (
@@ -111,7 +123,8 @@ function ResearchForm() {
       <p className="assistance-meta" id="research-scope">
         Brave searches outside Worldline. Page age may refer to a page update,
         not publication. Your question and returned snippets are sent to the
-        configured providers. Do not include private information.
+        configured providers. Do not include private information. Your latest
+        source links are saved to your homepage.
       </p>
       {status.data?.web_search && !status.data.answers && (
         <p className="assistance-notice">
@@ -159,6 +172,11 @@ function ResearchForm() {
               {result.cached ? ' · Cached' : ''}
             </p>
           </div>
+          {result.sources.length > 0 && (
+            <Link className="text-link" to="/">
+              View sources on your homepage
+            </Link>
+          )}
           {result.sources.length === 0 ? (
             <p className="assistance-notice">
               No results for this question and page-age filter. Try different
