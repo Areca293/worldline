@@ -1,4 +1,4 @@
-"""LM Studio and Relay share Chat Completions, with explicit provider differences."""
+"""LM Studio, Relay and Groq share Chat Completions."""
 
 import json
 
@@ -28,6 +28,13 @@ def generate_relay(operation, question, evidence, schema, ids):
     config = configuration.model_configuration()
     if not config["key"] or not config["model"]:
         raise AssistanceError("not_configured", "The relay model is not configured.")
+    return generate_chat(operation, question, evidence, schema, ids, config)
+
+
+def generate_groq(operation, question, evidence, schema, ids):
+    config = configuration.model_configuration()
+    if not config["key"] or not config["model"]:
+        raise AssistanceError("not_configured", "The Groq model is not configured.")
     return generate_chat(operation, question, evidence, schema, ids, config)
 
 
@@ -65,11 +72,13 @@ def chat_request_body(operation, question, evidence, schema, config):
                 "Return the single JSON object defined in OUTPUT CONTRACT, without code fences.",
             },
         ]
+    token_limit_field = "max_completion_tokens" if config["provider"] == "groq" else "max_tokens"
     return {
         "model": config["model"],
         "messages": messages,
         "temperature": config["temperature"],
-        "max_tokens": config["max_tokens"],
+        token_limit_field: config["max_tokens"],
+        **config.get("request_options", {}),
         "stream": False,
         "response_format": {
             "type": "json_schema",

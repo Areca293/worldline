@@ -116,8 +116,10 @@ BRAVE_SEARCH_API_KEY = os.environ.get("BRAVE_SEARCH_API_KEY", "")
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "")
 AI_MODEL_PROVIDER = os.environ.get("AI_MODEL_PROVIDER", "openai")
-if AI_MODEL_PROVIDER not in {"openai", "lmstudio", "relay"}:
-    raise ImproperlyConfigured("AI_MODEL_PROVIDER must be openai, lmstudio or relay.")
+if AI_MODEL_PROVIDER not in {"openai", "lmstudio", "relay", "groq"}:
+    raise ImproperlyConfigured("AI_MODEL_PROVIDER must be openai, lmstudio, relay or groq.")
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "").strip()
 RELAY_BASE_URL = os.environ.get("RELAY_BASE_URL", "https://code.anyxml.com/v1")
 RELAY_API_KEY = os.environ.get("RELAY_API_KEY", "")
 RELAY_MODEL = os.environ.get("RELAY_MODEL", "claude-sonnet-5")
@@ -145,6 +147,7 @@ AI_GLOBAL_DAILY_LIMIT = bounded_integer("AI_GLOBAL_DAILY_LIMIT", "50", 1000)
 AI_MAX_OUTPUT_TOKENS = max(256, bounded_integer("AI_MAX_OUTPUT_TOKENS", "1200", 4096))
 LM_STUDIO_TIMEOUT_SECONDS = max(1, bounded_integer("LM_STUDIO_TIMEOUT_SECONDS", "60", 180))
 RELAY_TIMEOUT_SECONDS = max(1, bounded_integer("RELAY_TIMEOUT_SECONDS", "60", 180))
+GROQ_TIMEOUT_SECONDS = max(1, bounded_integer("GROQ_TIMEOUT_SECONDS", "60", 180))
 # Enable only with a Brave plan explicitly permitting storage of search results.
 AI_WEB_CACHE_SECONDS = bounded_integer("AI_WEB_CACHE_SECONDS", "0", 3600)
 LOGGING["loggers"]["assistance"] = {"handlers": ["console"], "level": "INFO", "propagate": False}

@@ -54,6 +54,21 @@ def relay_endpoint():
 
 def model_configuration():
     """Fingerprint all request-affecting settings; never expose this to the API."""
+    if settings.AI_MODEL_PROVIDER == "groq":
+        gpt_oss = settings.GROQ_MODEL in {"openai/gpt-oss-20b", "openai/gpt-oss-120b"}
+        return {
+            "provider": "groq",
+            "model": settings.GROQ_MODEL,
+            "endpoint": "https://api.groq.com/openai/v1/chat/completions",
+            "key": settings.GROQ_API_KEY,
+            "temperature": 0.2,
+            "timeout": settings.GROQ_TIMEOUT_SECONDS,
+            "max_tokens": settings.AI_MAX_OUTPUT_TOKENS,
+            "output_format": "json_schema-strict-v1",
+            "request_options": {"reasoning_effort": "low", "include_reasoning": False}
+            if gpt_oss
+            else {},
+        }
     if settings.AI_MODEL_PROVIDER == "relay":
         return {
             "provider": "relay",

@@ -14,6 +14,8 @@ def generate(operation, question, evidence):
     schema = evidence_schema(ids, operation)
     if settings.AI_MODEL_PROVIDER == "relay":
         return chat.generate_relay(operation, question, evidence, schema, ids)
+    if settings.AI_MODEL_PROVIDER == "groq":
+        return chat.generate_groq(operation, question, evidence, schema, ids)
     if settings.AI_MODEL_PROVIDER == "lmstudio":
         return chat.generate_local(operation, question, evidence, schema, ids)
     return openai.generate_openai(operation, question, evidence, schema, ids)

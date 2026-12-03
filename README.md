@@ -26,7 +26,7 @@ Manual import command → the same audited import path
 
 Vite proxies `/api/` to Django on port 8000, preserving the browser's Host for
 same-origin CSRF checks. All data access goes through Django. Core reading needs no paid
-services; optional assistance uses LM Studio, official OpenAI, or an allowlisted relay,
+services; optional assistance uses LM Studio, OpenAI, Groq, or an allowlisted relay,
 and web research separately needs Brave. Production must also use a same-origin deployment;
 use `compose.production.yaml` for Caddy HTTPS, Gunicorn, workers and private data services.
 
