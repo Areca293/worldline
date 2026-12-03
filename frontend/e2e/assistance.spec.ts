@@ -97,6 +97,13 @@ test('synthetic research response exercises citations, failures and responsive e
 }, testInfo) => {
   // UI-only provider simulation. Never used by the normal application/backend.
   const allowance = { remaining: 9, daily_limit: 10, resets: '00:00 UTC' }
+  const source = {
+    title:
+      'Original browser fixture with a deliberately long source title about a preliminary research finding',
+    url: 'https://example.com/research',
+    publisher: 'example.com',
+    published_at: null,
+  }
   await page.route('**/api/auth/session/', (route) =>
     route.fulfill({
       json: { user: { id: 999, username: 'UI-fixture' }, csrfToken: 'fixture' },
@@ -120,13 +127,9 @@ test('synthetic research response exercises citations, failures and responsive e
               sources: [
                 {
                   id: 1,
-                  title:
-                    'Original browser fixture with a deliberately long source title about a preliminary research finding',
-                  url: 'https://example.com/research',
-                  publisher: 'example.com',
+                  ...source,
                   text: 'An original test passage about 12 participants. Findings are preliminary.',
                   kind: 'search_snippet',
-                  published_at: null,
                 },
               ],
               answer: {
@@ -185,6 +188,22 @@ test('synthetic research response exercises citations, failures and responsive e
   await expect(
     page.getByText('The preliminary fixture trial included 12 participants.'),
   ).toHaveCount(0)
+  await page.route('**/api/ai/research/latest/', (route) =>
+    route.fulfill({
+      json: { retrieved_at: '2026-10-23T10:00:00Z', sources: [source] },
+    }),
+  )
+  fail = false
+  await page.getByRole('button', { name: 'Search the web' }).click()
+  await page
+    .getByRole('link', { name: 'View sources on your homepage' })
+    .click()
+  const latest = page.getByRole('region', { name: 'Latest web research' })
+  await expect(
+    latest.getByRole('link', { name: source.title }),
+  ).toHaveAttribute('href', source.url)
+  await page.reload()
+  await expect(latest.getByRole('link', { name: source.title })).toBeVisible()
 })
 
 test('empty excerpts offer the original article instead of an unusable form', async ({

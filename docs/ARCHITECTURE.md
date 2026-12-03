@@ -1,8 +1,8 @@
 # Worldline 架构与维护指南
 
-更新：2026-11-11。以当前源码为准；历史里程碑的验收边界见 `PROGRESS.md`。
+更新：2026-12-03。以当前源码为准；历史里程碑的验收边界见 `PROGRESS.md`。
 本项目仍是 React 客户端 + Django 模块化单体，PostgreSQL 保存业务数据，Redis
-用于 Celery broker 和生产限流。没有新增框架、数据库表或依赖。
+用于 Celery broker 和生产限流。
 
 ## 前端：按读者任务组织
 
@@ -26,6 +26,7 @@
 | `account/redirect.ts`、`feedback.ts` | 登录/注册相同的安全 next 规则；原账号相关失败文案也供收藏使用，保留已有错误语义 |
 | `bookmarks/BookmarkButton.tsx`、`SavedStories.tsx` | 收藏写入/失效及私人列表；依赖 account/session 与 reading 的类型和展示，不属于认证实现 |
 | `assistance/Research.tsx`、`ReadingAssistance.tsx` | 独立联网研究页与文章片段帮助；各自管理输入、显式提交和结果可见性 |
+| `assistance/LatestResearch.tsx` | 首页展示当前账号最近一次有来源的研究链接，只读取私有 API |
 | `assistance/requests.ts`、`types.ts` | 按账号查询 capabilities；两类请求复用 mutation 的不重试、gcTime=0、结束刷新额度策略；AI 响应类型与错误映射 |
 | `assistance/Result.tsx` | Availability、LimitNote、Answer、EvidenceList，供研究和阅读辅助复用 |
 | `quotes/DailyQuote.tsx` | 独立公开名句查询和署名；不依赖 AI 请求 Hook 或账号 |
@@ -61,7 +62,7 @@ ArticleCard，因此 ArticleCard → BookmarkButton 不会绕回 SavedStories。
 | `news/admin.py`、管理命令 | Django admin 注册、种子和手动 import_feeds 入口；原路径保留 |
 | `assistance/views.py`、`urls.py` | 输入 Serializer、权限/限流/安全错误、status/research/reading/quote 路由 |
 | `assistance/services.py` | capabilities、额度、用户锁、HMAC 缓存、UsageEvent 与 research/reading_help 编排；完整保留执行顺序 |
-| `assistance/models.py` | QuotaDay、ResultCache、UsageEvent；未改字段或迁移 |
+| `assistance/models.py` | QuotaDay、ResultCache、UsageEvent 和按账号保存来源链接的 LatestResearch |
 | `assistance/providers/__init__.py` | generate 调度入口，检查可用证据 ID 并按配置选择 Chat 或 Responses |
 | `providers/configuration.py`、`errors.py` | 服务器端点/配置校验、缓存指纹配置和统一安全错误协议 |
 | `providers/transport.py` | urllib3 单次受限 JSON HTTP；上限、超时、关闭重试/重定向与脱敏错误 |
@@ -125,6 +126,8 @@ PostgreSQL 来源 advisory lock → fetch_feed → RSS parse_entries 或 GitHub 
 research 或 reading_help → execute → provider → 严格校验 → UsageEvent/返回值`。
 
 Research 先 Brave，最多五个片段，再按配置生成；模型失败时保留已有来源及安全错误。
+有来源的研究请求会按账号保存标题、链接、来源与时间。研究页随后使该账号的
+`GET ai/research/latest/` 查询过期，首页重新读取。该接口只读 PostgreSQL，不触发供应商。
 Reading Help 只处理数据库中已有片段，拒绝 sample/空文本，最多 8,000 字符，不下载全文。
 所有模型通过同一 evidence contract；Chat 检查唯一 assistant、stop、无工具调用、合法
 JSON/引用/token，LM Studio 翻译另有限制说明 ASCII 规则。Relay 不启用修复或回退。
@@ -185,4 +188,4 @@ PageSize 仍被 SavedStories 使用，因此只移除首页调用，不删除共
 新增浏览器用例在 e2e/explore.spec.ts，复用后端 test_browser 的隔离数据库和禁用真实 AI
 设置。测试数据、模拟模型响应与本地已有数据库的只读目视检查分别记录在 PROGRESS。
 
-首页 home-desk 网格将侧栏放在顶栏下的左列；标语、站内搜索、结果、来源更新和名句共享右列。隐藏筛选时保留窄分界线与展开箭头，URL 查询状态不变；手机保留标语、搜索、筛选、结果的顺序。
+首页 home-desk 网格将侧栏放在顶栏下的左列；标语、站内搜索、私有研究来源、结果、来源更新和名句共享右列。隐藏筛选时保留窄分界线与展开箭头，URL 查询状态不变；手机保留标语、搜索、筛选、结果的顺序。

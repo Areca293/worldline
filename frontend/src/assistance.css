@@ -206,3 +206,28 @@
     width: 100%;
   }
 }
+
+.latest-research {
+  margin-bottom: 24px;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.latest-research .section-heading {
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.latest-research ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px 24px;
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+.latest-research li a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

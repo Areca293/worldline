@@ -16,9 +16,13 @@ export function useAccountChange() {
   return async (session: Session) => {
     const privateData = {
       predicate: (query: { queryKey: readonly unknown[] }) =>
-        ['articles', 'article', 'bookmarks', 'assistance-status'].includes(
-          String(query.queryKey[0]),
-        ),
+        [
+          'articles',
+          'article',
+          'bookmarks',
+          'assistance-status',
+          'latest-research',
+        ].includes(String(query.queryKey[0])),
     }
     await cache.cancelQueries(privateData)
     cache.removeQueries(privateData)

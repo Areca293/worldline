@@ -18,6 +18,11 @@ export interface Evidence {
   kind: string
   published_at: string | null
 }
+export interface ResearchShelf {
+  retrieved_at: string | null
+  sources: Pick<Evidence, 'title' | 'url' | 'publisher' | 'published_at'>[]
+}
+
 export interface AssistanceResult {
   answer: {
     paragraphs: { text: string; source_ids: number[] }[]

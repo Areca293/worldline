@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
 from . import providers
-from .models import QuotaDay, ResultCache, UsageEvent
+from .models import LatestResearch, QuotaDay, ResultCache, UsageEvent
 from .providers import brave, configuration, evidence
 from .providers.errors import AssistanceError
 
@@ -181,7 +181,18 @@ def research(user, query, window):
             "message": "",
         }
 
-    return execute(user, "research", [query, window], run, settings.AI_WEB_CACHE_SECONDS)
+    result = execute(user, "research", [query, window], run, settings.AI_WEB_CACHE_SECONDS)
+    if result["sources"]:
+        # Save links and attribution independently of the answer cache.
+        fields = ("title", "url", "publisher", "published_at")
+        LatestResearch.objects.update_or_create(
+            user=user,
+            defaults={
+                "retrieved_at": result["retrieved_at"],
+                "sources": [{key: source[key] for key in fields} for source in result["sources"]],
+            },
+        )
+    return result
 
 
 def reading_help(user, article, mode):

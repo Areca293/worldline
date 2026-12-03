@@ -102,6 +102,8 @@ function accountServer(initiallySignedIn = false) {
       } else if (url.includes('health')) data = { database: 'connected' }
       else if (url.includes('topics')) data = [story.topic]
       else if (url.includes('sources')) data = []
+      else if (url.includes('ai/research/latest'))
+        data = { retrieved_at: null, sources: [] }
       else if (url.includes('bookmarks'))
         data = {
           results: bookmarked ? [{ ...story, is_bookmarked: true }] : [],

@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { get } from '../lib/http'
 import type { Topic, ArticlePage } from './types'
 import { useSession } from '../account/session'
+import { LatestResearch } from '../assistance/LatestResearch'
 import { ArticleCard } from './ArticleCard'
 import { Notice } from '../ui/ContentNotice'
 import { ExploreFilters, readExplore } from './ExploreFilters'
@@ -103,6 +104,7 @@ export function Home() {
         )}
       </ReadingSidebar>
       <div className="reading-stream">
+        <LatestResearch />
         {articles.data?.approximate_search && articles.data.count > 0 && (
           <p className="search-feedback" role="status">
             No exact matches. Showing similar spellings for “{query}”.

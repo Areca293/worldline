@@ -272,10 +272,13 @@ before enabling calls. This work does not create provider accounts or buy credit
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `AI_ENABLED` | `false` | Master switch; set `true` to enable configured services |
-| `AI_MODEL_PROVIDER` | `openai` | `openai`, `lmstudio` or `relay`; explicit provider, no silent fallback |
+| `AI_MODEL_PROVIDER` | `openai` | `openai`, `lmstudio`, `relay` or `groq` |
 | `BRAVE_SEARCH_API_KEY` | empty | Brave Web Search access |
 | `OPENAI_API_KEY` | empty | OpenAI Responses access |
 | `OPENAI_MODEL` | empty | Account-available model supporting Responses structured outputs |
+| `GROQ_API_KEY` | empty | Required for `groq` |
+| `GROQ_MODEL` | empty | Groq model supporting strict JSON Schema, such as `openai/gpt-oss-120b` |
+| `GROQ_TIMEOUT_SECONDS` | `60` | Transport timeout, 1–180 seconds |
 | `AI_USER_DAILY_LIMIT` | `100` | Current branch code default, maximum 100; `.env.example` recommends 10 |
 | `AI_GLOBAL_DAILY_LIMIT` | `50` | Admitted requests across all readers, maximum 1,000 |
 | `AI_MAX_OUTPUT_TOKENS` | `1200` | Model output budget, bounded to 256–4,096 |
@@ -291,11 +294,14 @@ before enabling calls. This work does not create provider accounts or buy credit
 | `RELAY_TIMEOUT_SECONDS` | `60` | Transport timeout, 1–180 seconds |
 | `RELAY_CONFIG_REVISION` | `1` | Bump when changing key group/routing without key rotation |
 
-Restart Django after changing settings. Model access and schema compatibility must
-be tested using your chosen account/model; the status API only checks that required
-configuration exists, **not** that credentials or billing work. Search-only setup is
-supported with a Brave key; remote reading needs the selected OpenAI or relay key/model, while local
-reading needs a configured local server/model and no key unless local auth is enabled.
+For Groq, set `AI_ENABLED=true`, `AI_MODEL_PROVIDER=groq`, `GROQ_API_KEY` and
+`GROQ_MODEL` on the server. Worldline uses the Groq Chat Completions endpoint
+at `api.groq.com`. See [Groq's supported structured-output models](https://console.groq.com/docs/structured-outputs).
+
+Restart the Django process after changing settings. The status API reports configured
+capabilities. Confirm account access and response compatibility with the chosen model
+before use. A Brave key enables web search. Reading help needs the configured model
+and a key for remote providers or for a local server with authentication enabled.
 `AI_ENABLED=false` disables both while retaining ordinary reading and quotations.
 
 Web result storage requires explicit rights under the chosen Brave plan. Leave its
@@ -358,6 +364,13 @@ and can incidentally repeat question terms. Questions are not kept as a separate
 history, URL query, browser local-storage item or log field. Signing out clears the
 current private UI; server cache rows expire rather than being deleted on sign-out.
 Deleting a user cascades their cached results. Backups may retain earlier data.
+
+The home page displays each signed-in reader's latest web search with sources.
+This keeps a single set of source titles, links, publisher names, and timestamps
+per reader, separate from the answer cache and the collected articles. The next
+search with sources replaces it. A search with no sources leaves it in place.
+Deleting the account removes the saved links. Reloading the home page reads the
+saved links without calling either provider.
 
 OpenAI requests set `store: false`; this is not a promise of zero provider retention.
 Provider policies still apply. LM Studio can retain its own debugging logs; Worldline's

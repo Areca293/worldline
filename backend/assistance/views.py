@@ -12,6 +12,7 @@ from config.api import DatabaseErrorMixin
 from news.models import Article
 
 from . import services
+from .models import LatestResearch
 from .providers.errors import AssistanceError
 from .quotes import quotation_for
 
@@ -68,6 +69,18 @@ class ResearchView(AssistanceView):
         data = SearchInput(data=request.data)
         data.is_valid(raise_exception=True)
         return Response(services.research(request.user, **data.validated_data))
+
+
+class LatestResearchView(AssistanceView):
+    throttle_classes = []
+
+    def get(self, request):
+        shelf = LatestResearch.objects.filter(user=request.user).first()
+        return Response(
+            {"retrieved_at": shelf.retrieved_at, "sources": shelf.sources}
+            if shelf
+            else {"retrieved_at": None, "sources": []}
+        )
 
 
 class ReadingView(AssistanceView):
